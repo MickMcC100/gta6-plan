@@ -124,7 +124,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:0 16px calc(e
 <body>
 <header class="hero">
   <div class="wrap">
-    <div class="eyebrow">GTA 6 · Chapter by chapter · Updated Dec 1, 2026</div>
+    <div class="eyebrow">GTA 6 · Chapter by chapter · Updated Dec 5, 2026</div>
     <h1>GTA 6 <span class="sun">Plan</span></h1>
     <p class="lede">Free roam first, story when you're ready. Area sweeps, cash, guns, loot, cards and codes — tick as you go.</p>
     <div class="stats" id="stats"></div>
@@ -244,7 +244,7 @@ $('reset').onclick=()=>$('m').classList.add('show');
 $('mn').onclick=()=>$('m').classList.remove('show');
 $('my').onclick=()=>{st.done={};save();$('m').classList.remove('show');render();};
 render();
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let _r=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_r)return;_r=true;location.reload();});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')navigator.serviceWorker.getRegistration().then(r=>r&&r.update());});}
 </script>
 </body>
 </html>
