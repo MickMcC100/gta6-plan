@@ -290,7 +290,7 @@ const mapAreaOf=t=>MAP_ORDER.find(a=>t.includes(a));
 const MAP_ITEMS=[];{const seen=new Set();DATA.forEach(s=>{const cat=MAP_CATS.find(c=>c.f(s));if(!cat)return;const sa=mapAreaOf(s.t);s.items.forEach(b=>{if(seen.has(b.id))return;seen.add(b.id);MAP_ITEMS.push({b,s,cat:cat.id,area:mapAreaOf(b.x)||sa||null});});});}
 st.mf=Object.assign({cats:['cards','gold','loot','gang'],miss:false,code:false},st.mf||{});st.pins=st.pins||{};
 let mvFit=true,mv={x:0,y:0,w:2805},pinFor=null,sheetKey=null;
-const MAP_W=2805,MAP_H=3840,MAP_IMG="https://www.rockstargames.com/VI/_next/static/media/Leonida_Map_Poster.08ir77j-.26ny.jpg";
+const MAP_W=2805,MAP_H=3840,MAP_IMG="leonida.webp";
 const MAP_BASE=`<rect width="${MAP_W}" height="${MAP_H}" fill="#14b0d0"/><image href="${MAP_IMG}" width="${MAP_W}" height="${MAP_H}"/>`;
 function mapVisible(){const f=st.mf,ql=q.toLowerCase();return MAP_ITEMS.filter(o=>f.cats.includes(o.cat)&&!(st.hide&&st.done[o.b.id])&&(!f.miss||tagsFor(o.b.x).t.some(t=>t[0]==='miss'))&&(!f.code||tagsFor(o.b.x).t.some(t=>t[0]==='code'))&&(!ql||o.b.x.toLowerCase().includes(ql)||o.s.t.toLowerCase().includes(ql)));}
 function mapGroups(list){const g={};list.forEach(o=>{if(st.pins[o.b.id]||o.b.p)return;if(!o.area)return;const k=o.area+'|'+o.cat;(g[k]=g[k]||[]).push(o);});return g;}
@@ -306,14 +306,19 @@ function renderMap(){
  if(mvFit){const w=Math.max(MAP_W,MAP_H/a);mv={x:(MAP_W-w)/2,y:(MAP_H-w*a)/2,w};}
  svg.setAttribute('viewBox',`${mv.x} ${mv.y} ${mv.w} ${mv.w*a}`);
  const k=mv.w/W,list=mapVisible(),g=mapGroups(list);let h='';
- const pin=(x,y,col,label,done,attr,big)=>{const s=(big?1.15:.8)*k,o=done?.45:1;return `<g class="bub" ${attr} opacity="${o}" transform="translate(${x} ${y}) scale(${s})"><path d="M0 0C-4-9-15-15-15-27a15 15 0 0 1 30 0C15-15 4-9 0 0Z" fill="${col}" stroke="#120d1f" stroke-width="2.5"/><circle cy="-27" r="9.5" fill="#120d1f"/>${label!==''?`<text y="-23" text-anchor="middle" font-size="${String(label).length>2?9:12}" font-weight="800" font-family="Manrope,sans-serif" fill="#fff">${label}</text>`:''}</g>`;};
- Object.entries(g).forEach(([key,arr])=>{const [area,cat]=key.split('|'),c=MAP_CATS.find(cc=>cc.id===cat),[ax,ay]=MAP_AREAS[area];
-  const sib=MAP_CATS.filter(cc=>g[area+'|'+cc.id]).map(cc=>cc.id),j=sib.indexOf(cat),n=sib.length,x=ax+(j-(n-1)/2)*30*k*(arr.length>9?1.1:1),left=arr.filter(o=>!st.done[o.b.id]).length;
-  h+=pin(x,ay,c.c,left||'✓',!left,`data-g="${esc(key)}"`,true);});
- list.forEach(o=>{const p=st.pins[o.b.id]||o.b.p;if(!p)return;const c=MAP_CATS.find(cc=>cc.id===o.cat);h+=pin(p[0],p[1],c.c,'',st.done[o.b.id],`data-one="${o.b.id}"`,false);});
+ const pin=(x,y,col,label,done,attr,sc)=>{const s=sc*k,o=done?.45:1;return `<g class="bub" ${attr} opacity="${o}" transform="translate(${x} ${y}) scale(${s})"><path d="M0 0C-3-7-12-12-12-22a12 12 0 0 1 24 0C12-12 3-7 0 0Z" fill="${col}" stroke="#120d1f" stroke-width="2"/><circle cy="-22" r="8" fill="#120d1f"/>${label!==''?`<text y="-18.5" text-anchor="middle" font-size="${String(label).length>2?7.5:10}" font-weight="800" font-family="Manrope,sans-serif" fill="#fff">${label}</text>`:''}</g>`;};
+ const zoomedOut=mv.w>1500,areas={};
+ Object.entries(g).forEach(([key,arr])=>{const a=key.split('|')[0];(areas[a]=areas[a]||[]).push([key,arr]);});
+ if(zoomedOut){
+  const cl=[];Object.entries(areas).forEach(([a,gs])=>{const [x,y]=MAP_AREAS[a];const c=cl.find(c=>Math.hypot(c.x-x,c.y-y)<30*k);const n=gs.reduce((t,[,arr])=>t+arr.filter(o=>!st.done[o.b.id]).length,0),tot=gs.reduce((t,[,arr])=>t+arr.length,0);if(c){c.n+=n;c.t+=tot;c.m++;c.sx+=x;c.sy+=y;c.x=c.sx/c.m;c.y=c.sy/c.m;c.a.push(a);}else cl.push({x,y,sx:x,sy:y,m:1,n,t:tot,a:[a]});});
+  cl.forEach(c=>{const r=(11+Math.min(7,Math.sqrt(c.t)))*k;h+=`<g class="bub" data-cl="${c.x.toFixed(0)},${c.y.toFixed(0)}" opacity="${c.n?1:.5}"><circle cx="${c.x}" cy="${c.y}" r="${r+2.5*k}" fill="#120d1f" fill-opacity=".75"/><circle cx="${c.x}" cy="${c.y}" r="${r}" fill="#fff"/><circle cx="${c.x}" cy="${c.y}" r="${r-3*k}" fill="#ff5e8a"/><text x="${c.x}" y="${c.y+4.2*k}" text-anchor="middle" font-size="${12*k}" font-weight="800" font-family="Manrope,sans-serif" fill="#fff">${c.n||'✓'}</text></g>`;});
+ }else{
+  Object.entries(areas).forEach(([a,gs])=>{const [ax,ay]=MAP_AREAS[a],n=gs.length;gs.forEach(([key,arr],j)=>{const c=MAP_CATS.find(cc=>cc.id===key.split('|')[1]),left=arr.filter(o=>!st.done[o.b.id]).length;h+=pin(ax+(j-(n-1)/2)*24*k,ay,c.c,left||'✓',!left,`data-g="${esc(key)}"`,1);});});
+ }
+ list.forEach(o=>{const p=st.pins[o.b.id]||o.b.p;if(!p||zoomedOut)return;const c=MAP_CATS.find(cc=>cc.id===o.cat);h+=pin(p[0],p[1],c.c,'',st.done[o.b.id],`data-one="${o.b.id}"`,.7);});
  $('mpins').innerHTML=h;
  const none=list.filter(o=>!o.area&&!st.pins[o.b.id]&&!o.b.p).length,np=Object.keys(st.pins).length;
- $('mfoot').innerHTML=`<span>${list.filter(o=>!st.done[o.b.id]).length} to do on map · numbered pins = items in that area · tap to tick</span>${none?`<button class="ibtn" data-noarea>${none} with no area</button>`:''}${np?`<button class="ibtn" data-cpins>Copy ${np} pins</button>`:''}`;
+ $('mfoot').innerHTML=`<span>${list.filter(o=>!st.done[o.b.id]).length} to do on map · zoom in or tap a circle to see pins · tap a pin to tick</span>${none?`<button class="ibtn" data-noarea>${none} with no area</button>`:''}${np?`<button class="ibtn" data-cpins>Copy ${np} pins</button>`:''}`;
  $('mban').innerHTML=pinFor?`<div class="mban">Tap the exact spot<button data-pincancel>Cancel</button></div>`:'';
 }
 function mapPt(e){const svg=$('msvg'),r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal;return [vb.x+(e.clientX-r.left)/r.width*vb.width,vb.y+(e.clientY-r.top)/r.height*vb.height];}
@@ -326,7 +331,7 @@ function mapBind(){
   const dx=e.clientX-last[0],dy=e.clientY-last[1];moved+=Math.abs(dx)+Math.abs(dy);last=[e.clientX,e.clientY];if(moved>6){mvFit=false;mv.x-=dx*s;mv.y-=dy*s;renderMap();}});
  const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(moved>6||pts.size)return;
   if(pinFor){const p=mapPt(e).map(v=>Math.round(v));st.pins[pinFor]=p;save();pinFor=null;renderMap();if(sheetKey)openSheet(sheetKey);return;}
-  const t=document.elementFromPoint(e.clientX,e.clientY),bg=t&&t.closest('.bub');if(bg)openSheet(bg.dataset.g?'g:'+bg.dataset.g:'1:'+bg.dataset.one);};
+  const t=document.elementFromPoint(e.clientX,e.clientY),bg=t&&t.closest('.bub');if(bg){if(bg.dataset.cl){const [cx,cy]=bg.dataset.cl.split(',').map(Number);mvFit=false;const nw=1200,a=$('msvg').clientHeight/$('msvg').clientWidth;mv={x:cx-nw/2,y:cy-nw*a/2,w:nw};renderMap();}else openSheet(bg.dataset.g?'g:'+bg.dataset.g:'1:'+bg.dataset.one);}};
  box.addEventListener('pointerup',up);box.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);pinch=null;});
  box.addEventListener('wheel',e=>{e.preventDefault();const p=mapPt(e);mapZoom(e.deltaY<0?1.15:1/1.15,p[0],p[1]);},{passive:false});
 }
